@@ -1,0 +1,13 @@
+[package]
+name = "paulsquires/csv"
+description = "CSV tables with a header row: cells by column name, separator sniffing, and back to text"
+repository = "https://github.com/PaulSquires/tiko-csv"
+keywords = ["csv", "table", "parse", "tsv"]
+
+[[version]]
+v = "1.0.0"
+tiko = "0.2.1"
+license = "MIT"
+source = "https://github.com/PaulSquires/tiko-csv/archive/refs/tags/v1.0.0.tar.gz"
+tree = "sha256-tree1:1ca428226b89c489bf23ab5476573f4c470c9a3455736d1c4692fbefb9ed314a"
+published = "2026-12-11"
