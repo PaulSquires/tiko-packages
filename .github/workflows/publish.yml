@@ -54,7 +54,8 @@ jobs:
           persist-credentials: false
       - name: The compiler's pin (validate.yml's)
         id: pin
-        run: echo "commit=$(grep -oE 'TIKO_COMMIT: [0-9a-f]{40}' index/.github/workflows/validate.yml | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "commit=$(grep -oE 'TIKO_COMMIT: [0-9a-f]{40}' index/.github/workflows/validate.yml | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
       - name: The compiler (validate's cache on main)
         id: cache
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
