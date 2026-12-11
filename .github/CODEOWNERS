@@ -1,0 +1,5 @@
+# Every change to the index is reviewed by its maintainer, except the version bumps that
+# .github/workflows/automerge.yml merges once 'validate' passes.
+*            @PaulSquires
+/packages/   @PaulSquires
+/owners/     @PaulSquires

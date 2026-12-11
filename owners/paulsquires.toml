@@ -1,0 +1,7 @@
+# The owner of packages/paulsquires/: who may publish under it.
+# github-id is GitHub's numeric account id (gh api users/<login> --jq .id): a renamed
+# account keeps it, so a login that changes hands cannot publish here.
+kind = "user"
+login = "paulsquires"
+github-id = 14793592
+maintainers = []

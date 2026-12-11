@@ -1,0 +1,115 @@
+# validate.yml -- every pull request to the index, on Windows and Linux.
+#
+# Builds the tiko compiler from tiko-lang at TIKO_COMMIT (cached per commit), then for each
+# package entry the PR changes runs 'tiko publish --verify': each new version's archive
+# fetched and hashed against its tree, its manifest's name, version and index dependencies
+# against the entry, the dependencies resolved, every public module compiled; the versions
+# already on main unchanged but for 'yanked'; the author admitted by owners/<owner>.toml.
+# tools/check_pr.py (main's copy, never the PR's) keeps a PR to packages/ and owners/.
+#
+# Read-only token, no secrets: a fork's PR runs here with nothing to steal.
+name: validate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  TIKO_REPO: PaulSquires/tiko-lang
+  TIKO_COMMIT: TIKO_COMMIT_PENDING
+
+jobs:
+  validate:
+    name: validate (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+          - os: linux
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PR_LOGIN: ${{ github.event.pull_request.user.login }}
+      PR_ID: ${{ github.event.pull_request.user.id }}
+    steps:
+      - name: No line-ending conversion
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          path: index
+          fetch-depth: 0
+          persist-credentials: false
+      - name: main, as the PR's base
+        run: git -C index worktree add -q --detach ../base "$BASE_SHA"
+
+      - name: The compiler (cache)
+        id: cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: tiko
+          key: tiko-${{ matrix.os }}-${{ env.TIKO_COMMIT }}
+      - name: LLVM 18
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18
+          echo "TIKO_CLANG=/usr/bin/clang-18" >> "$GITHUB_ENV"
+          echo "TIKO_AR=/usr/bin/llvm-ar-18" >> "$GITHUB_ENV"
+          echo "TIKO_NM=/usr/bin/llvm-nm-18" >> "$GITHUB_ENV"
+      - name: clang
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'windows'
+        run: command -v clang || echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          repository: ${{ env.TIKO_REPO }}
+          ref: ${{ env.TIKO_COMMIT }}
+          path: tiko-lang
+          persist-credentials: false
+      - name: Build tiko at TIKO_COMMIT
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: tiko-lang
+        run: |
+          sh seed/fetch-seed.sh --host ${{ matrix.os }}
+          mkdir -p toolchains
+          cp -r seed/cache/${{ matrix.os }}/tiko-${{ matrix.os }} toolchains/tiko-${{ matrix.os }} || cp -r seed/cache/${{ matrix.os }} toolchains/tiko-${{ matrix.os }}
+          bash build/build.sh Debug --no-dll
+          mkdir -p ../tiko
+          cp -r bin pkg inc ../tiko/
+      - name: tiko
+        run: |
+          echo "$GITHUB_WORKSPACE/tiko/bin" >> "$GITHUB_PATH"
+          ls tiko/bin
+
+      - name: What the PR touches
+        working-directory: index
+        run: |
+          python ../base/tools/check_pr.py "$BASE_SHA" "$PR_LOGIN" > ../verify.txt
+          echo "to verify:"; cat ../verify.txt
+      - name: tiko publish --verify
+        working-directory: index
+        run: |
+          rc=0
+          export TIKO_PKGSTORE="$RUNNER_TEMP/pkgstore"
+          while read -r id; do
+            [ -n "$id" ] || continue
+            echo "::group::$id"
+            tiko publish --verify "$id" --index "file:$PWD" --base ../base --author "$PR_LOGIN:$PR_ID" || rc=1
+            echo "::endgroup::"
+          done < ../verify.txt
+          exit $rc

@@ -1,0 +1,8 @@
+# The tiko package index. The compiler reads packages/<owner>/<name>.toml from here,
+# https://index.tiko-lang.net/ (GitHub Pages, built by .github/workflows/publish.yml), or the
+# raw fallback below when that host cannot be reached.
+[index]
+name = "tiko-packages"
+format = 1
+fallback = "https://raw.githubusercontent.com/PaulSquires/tiko-packages/main/"
+reserved = ["std", "sys", "vendor", "fbx", "tiko*", "main"]

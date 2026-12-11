@@ -1,0 +1,66 @@
+# automerge.yml -- after 'validate' passes on a pull request: a NEW VERSION of a package that
+# exists, by its owner or a maintainer, merges itself (squash); anything else -- a new
+# package, a new owner, any other file -- gets a comment and waits for the maintainer.
+#
+# ON workflow_run, NOT pull_request_target: a merge made with the workflow's token starts no
+# other workflow, so this job merges directly, then dispatches publish.yml itself. It never
+# checks out the PR: the files come from the API, the owner file from main.
+name: automerge
+
+on:
+  workflow_run:
+    workflows: [validate]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  decide:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      - name: The pull request
+        id: pr
+        run: |
+          # workflow_run lists no PR for a fork's: find it by its head, and only at the
+          # commit 'validate' passed.
+          gh api "repos/$REPO/pulls?state=open&head=$HEAD_OWNER:$HEAD_BRANCH" \
+            --jq ".[] | select(.head.sha == \"$HEAD_SHA\") | \"\(.number) \(.user.id) \(.base.ref)\"" > pr.txt
+          read -r num uid base < pr.txt || true
+          if [ -z "$num" ] || [ "$base" != "main" ]; then echo "no open PR into main at $HEAD_SHA"; exit 0; fi
+          echo "num=$num" >> "$GITHUB_OUTPUT"
+          gh api "repos/$REPO/pulls/$num/files?per_page=100" > files.json
+          decision=$(python tools/automerge.py files.json "$uid")
+          echo "PR #$num: $decision"
+          echo "decision=$decision" >> "$GITHUB_OUTPUT"
+      - name: Merge
+        if: steps.pr.outputs.decision == 'merge'
+        run: |
+          gh pr merge "${{ steps.pr.outputs.num }}" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA"
+          gh workflow run publish.yml --repo "$REPO" --ref main
+      - name: Wait for review
+        if: startsWith(steps.pr.outputs.decision, 'review')
+        env:
+          DECISION: ${{ steps.pr.outputs.decision }}
+        run: |
+          marker="<!-- automerge -->"
+          have=$(gh api "repos/$REPO/issues/${{ steps.pr.outputs.num }}/comments" --jq "[.[] | select(.body | contains(\"$marker\"))] | length")
+          if [ "$have" = "0" ]; then
+            gh pr comment "${{ steps.pr.outputs.num }}" --repo "$REPO" --body "$marker
+          'validate' passed. This PR waits for the index maintainer's review: ${DECISION#review: }.
+          (A new version of a package that is already in the index merges itself.)"
+          fi
