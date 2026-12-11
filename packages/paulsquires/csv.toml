@@ -11,3 +11,11 @@ license = "MIT"
 source = "https://github.com/PaulSquires/tiko-csv/archive/refs/tags/v1.0.0.tar.gz"
 tree = "sha256-tree1:1ca428226b89c489bf23ab5476573f4c470c9a3455736d1c4692fbefb9ed314a"
 published = "2026-12-11"
+
+[[version]]
+v = "1.0.1"
+tiko = "0.2.1"
+license = "MIT"
+source = "https://github.com/PaulSquires/tiko-csv/archive/refs/tags/v1.0.1.tar.gz"
+tree = "sha256-tree1:922ccd434ea3e90e2d99ce849338f159a3e44ac396a0b2630f69629a94389e10"
+published = "2026-12-11"
