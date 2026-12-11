@@ -23,7 +23,7 @@ concurrency:
 
 env:
   TIKO_REPO: PaulSquires/tiko-lang
-  TIKO_COMMIT: TIKO_COMMIT_PENDING
+  TIKO_COMMIT: db582ffba3083a11a9b3b88e528482ccc37078f0  # feat/pkg-k3 (K3)
 
 jobs:
   validate:
