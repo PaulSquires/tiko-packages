@@ -102,15 +102,16 @@ jobs:
           # tr: Python on Windows writes CRLF, and bash's read would keep the CR in the id.
           python ../base/tools/check_pr.py "$BASE_SHA" "$PR_LOGIN" | tr -d '\r' > ../verify.txt
           echo "to verify:"; cat ../verify.txt
+      # RELATIVE PATHS, from the workspace: on Windows $PWD is a Git Bash path (/d/a/...) that
+      # tiko.exe cannot open.
       - name: tiko publish --verify
-        working-directory: index
         run: |
           rc=0
           export TIKO_PKGSTORE="$RUNNER_TEMP/pkgstore"
           while read -r id; do
             [ -n "$id" ] || continue
             echo "::group::$id"
-            tiko publish --verify "$id" --index "file:$PWD" --base ../base --author "$PR_LOGIN:$PR_ID" || rc=1
+            tiko publish --verify "$id" --index file:index --base base --author "$PR_LOGIN:$PR_ID" || rc=1
             echo "::endgroup::"
-          done < ../verify.txt
+          done < verify.txt
           exit $rc
