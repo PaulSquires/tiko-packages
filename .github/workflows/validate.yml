@@ -99,7 +99,8 @@ jobs:
       - name: What the PR touches
         working-directory: index
         run: |
-          python ../base/tools/check_pr.py "$BASE_SHA" "$PR_LOGIN" > ../verify.txt
+          # tr: Python on Windows writes CRLF, and bash's read would keep the CR in the id.
+          python ../base/tools/check_pr.py "$BASE_SHA" "$PR_LOGIN" | tr -d '\r' > ../verify.txt
           echo "to verify:"; cat ../verify.txt
       - name: tiko publish --verify
         working-directory: index

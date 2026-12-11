@@ -30,6 +30,7 @@ def changed(base):
 
 
 def main():
+    sys.stdout.reconfigure(newline="\n")   # LF on Windows too: the workflow reads it with bash
     base, author = sys.argv[1], sys.argv[2].lower()
     errors, verify = [], []
     for status, path in changed(base):
