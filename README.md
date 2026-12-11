@@ -56,6 +56,44 @@ The PR runs **validate** on Windows and Linux. That check builds the compiler an
 | a new package, or a new owner | waits for the maintainer's review, then merges |
 | anything else | waits for review |
 
+## Prebuilt natives
+
+A package that wraps a C library can ship it built, one archive per target. `tiko new --lib
+<name> --natives` sets this up: `csrc/` for the C sources, and a workflow that builds them for
+windows-x86_64, linux-x86_64 and macos-arm64 when a `v*` tag is pushed, and attaches
+`<name>-<version>-<target>.tar.gz` to the tag's release. An archive holds only `lib/`.
+
+`tiko.toml` names the targets and the licences of what the archives contain:
+
+```toml
+natives = ["windows-x86_64", "linux-x86_64", "macos-arm64"]
+native-licenses = ["MIT"]
+```
+
+`tiko publish --check` fetches each archive, hashes it, links against this machine's, and
+writes every target's URL and hash into the entry. A build fetches only its own target's
+archive and checks that hash. CI links each runner's own target again.
+
+## The mirror
+
+The **publish** workflow keeps a copy of every published version's source archive and native
+archives as a release of this repository, tagged `<owner>.<name>-<version>`. When a package's
+own download is gone or changed, tiko fetches from that copy instead (`mirror` in
+`config.toml`). The hash in the entry still decides what is accepted, so the mirror cannot
+change what a build gets.
+
+## Yanking
+
+A broken version is yanked, never deleted. From the package's directory:
+
+```
+tiko publish --yank 1.0.0 --open-pr
+```
+
+The PR only adds `yanked = true` to that version, and merges itself like a new version.
+`--unyank` takes it back. A yanked version is skipped when tiko picks a version, and a
+project whose `tiko.lock` already names it still builds, with a warning.
+
 ## Owners
 
 `owners/<login>.toml` says who may publish under `packages/<login>/`:

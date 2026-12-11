@@ -6,3 +6,6 @@ name = "tiko-packages"
 format = 1
 fallback = "https://raw.githubusercontent.com/PaulSquires/tiko-packages/main/"
 reserved = ["std", "sys", "vendor", "fbx", "tiko*", "main"]
+# Every published source and native asset, copied by publish.yml's mirror job into a release
+# of this repository, <owner>.<name>-<version>: where tiko fetches from when an origin is gone.
+mirror = "https://github.com/PaulSquires/tiko-packages/releases/download/"

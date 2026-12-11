@@ -6,24 +6,30 @@
 # against the entry, the dependencies resolved, every public module compiled; the versions
 # already on main unchanged but for 'yanked'; the author admitted by owners/<owner>.toml.
 # tools/check_pr.py (main's copy, never the PR's) keeps a PR to packages/ and owners/.
+# A package with prebuilt natives is LINKED, against the runner's own target's library, with
+# the seed toolchain's runtime (lib/<target>) beside the compiler.
 #
+# A push to main only builds the compiler: a cache made on main is one every PR can restore
+# (a PR's own is scoped to it), and publish.yml's mirror job restores it too.
 # Read-only token, no secrets: a fork's PR runs here with nothing to steal.
 name: validate
 
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: validate-${{ github.event.pull_request.number }}
+  group: validate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
   TIKO_REPO: PaulSquires/tiko-lang
-  TIKO_COMMIT: db582ffba3083a11a9b3b88e528482ccc37078f0  # feat/pkg-k3 (K3)
+  TIKO_COMMIT: ad4742a682fa1f2233999bf59c5b396ab7045e4e  # feat/pkg-k4 (K4)
 
 jobs:
   validate:
@@ -34,8 +40,10 @@ jobs:
         include:
           - os: windows
             runner: windows-latest
+            target: windows-x86_64
           - os: linux
             runner: ubuntu-24.04
+            target: linux-x86_64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     defaults:
@@ -50,11 +58,13 @@ jobs:
       - name: No line-ending conversion
         run: git config --global core.autocrlf false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        if: github.event_name == 'pull_request'
         with:
           path: index
           fetch-depth: 0
           persist-credentials: false
       - name: main, as the PR's base
+        if: github.event_name == 'pull_request'
         run: git -C index worktree add -q --detach ../base "$BASE_SHA"
 
       - name: The compiler (cache)
@@ -63,8 +73,9 @@ jobs:
         with:
           path: tiko
           key: tiko-${{ matrix.os }}-${{ env.TIKO_COMMIT }}
+      # Always: a native package's link needs clang and lld, cache or not.
       - name: LLVM 18
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'linux'
+        if: matrix.os == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang-18 lld-18 llvm-18
@@ -72,7 +83,7 @@ jobs:
           echo "TIKO_AR=/usr/bin/llvm-ar-18" >> "$GITHUB_ENV"
           echo "TIKO_NM=/usr/bin/llvm-nm-18" >> "$GITHUB_ENV"
       - name: clang
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'windows'
+        if: matrix.os == 'windows'
         run: command -v clang || echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         if: steps.cache.outputs.cache-hit != 'true'
@@ -91,12 +102,15 @@ jobs:
           bash build/build.sh Debug --no-dll
           mkdir -p ../tiko
           cp -r bin pkg inc ../tiko/
+          cp -r toolchains/tiko-${{ matrix.os }}/lib/${{ matrix.target }} ../tiko/rt
       - name: tiko
         run: |
           echo "$GITHUB_WORKSPACE/tiko/bin" >> "$GITHUB_PATH"
+          echo "TIKO_LIBPATH=$GITHUB_WORKSPACE/tiko/rt" >> "$GITHUB_ENV"
           ls tiko/bin
 
       - name: What the PR touches
+        if: github.event_name == 'pull_request'
         working-directory: index
         run: |
           # tr: Python on Windows writes CRLF, and bash's read would keep the CR in the id.
@@ -105,6 +119,7 @@ jobs:
       # RELATIVE PATHS, from the workspace: on Windows $PWD is a Git Bash path (/d/a/...) that
       # tiko.exe cannot open.
       - name: tiko publish --verify
+        if: github.event_name == 'pull_request'
         run: |
           rc=0
           export TIKO_PKGSTORE="$RUNNER_TEMP/pkgstore"

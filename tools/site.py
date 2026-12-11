@@ -105,8 +105,11 @@ def package_page(e):
     for v in e["versions"]:
         deps = ", ".join(f"{html.escape(k)} = {html.escape(str(x))}" for k, x in (v.get("deps") or {}).items()) or "—"
         state = "yanked" if v.get("yanked") else ""
+        nat = v.get("natives") or {}
+        natives = (", ".join(html.escape(t) for t in sorted(nat))
+                   + " (" + html.escape(", ".join(v.get("native-licenses") or [])) + ")") if nat else "—"
         rows.append(f"<tr><td>{html.escape(v['v'])}</td><td>{html.escape(str(v.get('tiko', '')))}</td>"
-                    f"<td>{html.escape(str(v.get('published', '')))}</td><td>{deps}</td><td>{state}</td></tr>")
+                    f"<td>{html.escape(str(v.get('published', '')))}</td><td>{deps}</td><td>{natives}</td><td>{state}</td></tr>")
     repo = f'<p><a href="{html.escape(e["repository"])}">{html.escape(e["repository"])}</a></p>' if e["repository"].startswith("https://") else ""
     lname = e["name"].split("/")[-1]
     body = f"""<p><a href="../../index.html">← all packages</a></p>
@@ -114,7 +117,7 @@ def package_page(e):
 <p>{html.escape(e['description'])}</p>{repo}
 <pre>tiko add {html.escape(e['name'])}</pre>
 <p class="muted">or in tiko.toml: <code>{html.escape(lname)} = {{ pkg = "{html.escape(e['name'])}", version = "{html.escape(e['latest'])}" }}</code></p>
-<table><tr><th>version</th><th>tiko</th><th>published</th><th>deps</th><th></th></tr>{''.join(rows)}</table>
+<table><tr><th>version</th><th>tiko</th><th>published</th><th>deps</th><th>prebuilt natives (licences)</th><th></th></tr>{''.join(rows)}</table>
 <p class="muted"><a href="{html.escape(e['rel'].split('/')[-1])}">the index entry</a></p>"""
     return PAGE.format(title=f"{e['name']} — tiko packages", body=body)
 
