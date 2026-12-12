@@ -1,0 +1,16 @@
+[package]
+name = "paulsquires/toml"
+description = "TOML 1.0 documents: parse a string or a file, read values by dotted path (tomlc17, prebuilt)"
+repository = "https://github.com/PaulSquires/tiko-toml"
+keywords = ["toml", "config", "parse"]
+
+[[version]]
+v = "1.0.0"
+tiko = "0.2.1"
+license = "MIT"
+source = "https://github.com/PaulSquires/tiko-toml/archive/refs/tags/v1.0.0.tar.gz"
+tree = "sha256-tree1:04b900d828ee22d5e0401b4a13a526635631cdfae6c37a2a376ad154c545f34d"
+native = true
+natives = { windows-x86_64 = { url = "https://github.com/PaulSquires/tiko-toml/releases/download/v1.0.0/toml-1.0.0-windows-x86_64.tar.gz", tree = "sha256-tree1:017e186cb0ddcf12fe8f934b0a479842ac382ef41f0031477eb5cb80d26781c3" }, linux-x86_64 = { url = "https://github.com/PaulSquires/tiko-toml/releases/download/v1.0.0/toml-1.0.0-linux-x86_64.tar.gz", tree = "sha256-tree1:a5371a0d3ed97de6c38f69895fa74bc25697f5f2333f69e900e92d952551decb" }, macos-arm64 = { url = "https://github.com/PaulSquires/tiko-toml/releases/download/v1.0.0/toml-1.0.0-macos-arm64.tar.gz", tree = "sha256-tree1:97e3542c2a02666212cda672987dfbc1ce215ac397436b0ec4d47ca87220f3d5" } }
+native-licenses = ["MIT"]
+published = "2026-12-11"
