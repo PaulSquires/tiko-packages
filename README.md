@@ -2,7 +2,7 @@
 
 The package index of the [tiko](https://github.com/PaulSquires/tiko-lang) language: one TOML
 file per package, `packages/<owner>/<name>.toml`, listing its versions. The compiler reads it
-from **https://index.tiko-lang.net/**, built from this repository by GitHub Pages. When that host
+from **https://packages.tiko-lang.net/**, built from this repository by GitHub Pages. When that host
 cannot be reached, it reads `https://raw.githubusercontent.com/PaulSquires/tiko-packages/main/`
 instead.
 
@@ -18,7 +18,7 @@ tiko search csv                   # name, description and keywords
 tiko update                       # newer compatible versions, rewriting tiko.lock
 ```
 
-Browse the packages at https://index.tiko-lang.net/.
+Browse the packages at https://packages.tiko-lang.net/.
 
 ## Publishing a package
 

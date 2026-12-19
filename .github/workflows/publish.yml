@@ -1,4 +1,4 @@
-# publish.yml -- main, as the Pages site at https://index.tiko-lang.net/ (tools/site.py):
+# publish.yml -- main, as the Pages site at https://packages.tiko-lang.net/ (tools/site.py):
 # the entries as they are, search.toml, and the browse pages.
 #
 # Pushes to main start it; automerge.yml's merges, which start nothing, dispatch it.
