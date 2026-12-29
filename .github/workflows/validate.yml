@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
           path: tiko
-          key: tiko-${{ matrix.os }}-${{ env.TIKO_COMMIT }}
+          key: tiko-${{ matrix.os }}-${{ env.TIKO_COMMIT }}-vendor1   # publish.yml restores it by this name
       # Always: a native package's link needs clang and lld, cache or not.
       - name: LLVM 18
         if: matrix.os == 'linux'
@@ -100,6 +100,17 @@ jobs:
           mkdir -p toolchains
           cp -r seed/cache/${{ matrix.os }}/tiko-${{ matrix.os }} toolchains/tiko-${{ matrix.os }} || cp -r seed/cache/${{ matrix.os }} toolchains/tiko-${{ matrix.os }}
           bash build/build.sh Debug --no-dll
+          # The C libraries a package may import with 'link static': even --frontend-only
+          # looks for the file. Add a module here when a package needs it.
+          # vendorfetch.sh calls 'unzip -q <zip> -d <dir>', and the Windows runner's Git Bash has
+          # none: Windows' own tar.exe reads zip (seed/fetch-seed.sh does the same).
+          if ! command -v unzip > /dev/null; then
+            mkdir -p ../unzip-bin
+            printf '%s\n' '#!/bin/sh' 'exec "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$2")" -C "$(cygpath -w "$4")"' > ../unzip-bin/unzip
+            chmod +x ../unzip-bin/unzip
+            export PATH="$(cd ../unzip-bin && pwd):$PATH"
+          fi
+          for m in compression sqlite3; do sh build/vendorfetch.sh --module "$m"; done
           mkdir -p ../tiko
           cp -r bin pkg inc ../tiko/
           cp -r toolchains/tiko-${{ matrix.os }}/lib/${{ matrix.target }} ../tiko/rt
