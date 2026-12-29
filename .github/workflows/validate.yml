@@ -102,6 +102,14 @@ jobs:
           bash build/build.sh Debug --no-dll
           # The C libraries a package may import with 'link static': even --frontend-only
           # looks for the file. Add a module here when a package needs it.
+          # vendorfetch.sh calls 'unzip -q <zip> -d <dir>', and the Windows runner's Git Bash has
+          # none: Windows' own tar.exe reads zip (seed/fetch-seed.sh does the same).
+          if ! command -v unzip > /dev/null; then
+            mkdir -p ../unzip-bin
+            printf '%s\n' '#!/bin/sh' 'exec "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$2")" -C "$(cygpath -w "$4")"' > ../unzip-bin/unzip
+            chmod +x ../unzip-bin/unzip
+            export PATH="$(cd ../unzip-bin && pwd):$PATH"
+          fi
           for m in compression sqlite3; do sh build/vendorfetch.sh --module "$m"; done
           mkdir -p ../tiko
           cp -r bin pkg inc ../tiko/
