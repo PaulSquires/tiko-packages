@@ -1,0 +1,13 @@
+[package]
+name = "paulsquires/sqlitening"
+description = "Client/server access to SQLite databases with the sl* calls of SQLitening"
+repository = "https://github.com/PaulSquires/sqlitening"
+keywords = ["sqlite", "database", "client-server"]
+
+[[version]]
+v = "1.0.0-beta.2"
+tiko = "0.2.4"
+license = "Unlicense"
+source = "https://github.com/PaulSquires/sqlitening/archive/refs/tags/v1.0.0-beta.2.tar.gz"
+tree = "sha256-tree1:4ef96885bb25aac38ef082ad5f861761a3c59ef1a664b9915f96cb985687de83"
+published = "2026-12-28"
