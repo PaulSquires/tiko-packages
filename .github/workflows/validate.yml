@@ -29,7 +29,7 @@ concurrency:
 
 env:
   TIKO_REPO: PaulSquires/tiko-lang
-  TIKO_COMMIT: ad4742a682fa1f2233999bf59c5b396ab7045e4e  # feat/pkg-k4 (K4)
+  TIKO_COMMIT: 16858e6640e27419d2d8a16cd12cd6c7654aaa9b  # v0.2.4
 
 jobs:
   validate:
