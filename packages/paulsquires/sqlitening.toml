@@ -11,3 +11,11 @@ license = "Unlicense"
 source = "https://github.com/PaulSquires/sqlitening/archive/refs/tags/v1.0.0-beta.2.tar.gz"
 tree = "sha256-tree1:4ef96885bb25aac38ef082ad5f861761a3c59ef1a664b9915f96cb985687de83"
 published = "2026-12-28"
+
+[[version]]
+v = "1.0.0"
+tiko = "0.2.4"
+license = "Unlicense"
+source = "https://github.com/PaulSquires/sqlitening/archive/refs/tags/v1.0.0.tar.gz"
+tree = "sha256-tree1:13877bc2003f9cc5678a05b3dbfac0f570a530dfd8d2cf77c57fe8a69558e9df"
+published = "2027-01-01"
